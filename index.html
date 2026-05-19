@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="萌虎连珠">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fef6ea">
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%23fef6ea'/><text x='90' y='138' font-size='130' text-anchor='middle'>🐯</text></svg>">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23fef6ea'/><text x='32' y='50' font-size='48' text-anchor='middle'>🐯</text></svg>">
+<title>茄茄子妈咪专属·萌虎连珠</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #fef6ea, #fbeadf 55%, #fbe6ee);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  color: #6b4a32;
+}
+#app {
+  background: rgba(255,255,255,0.5);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 16px 18px;
+  max-width: 640px;
+  width: 100%;
+  box-shadow: 0 8px 24px rgba(220,170,140,0.2);
+  border: 1px solid rgba(255,255,255,0.7);
+}
+.title-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.title-center { text-align: center; min-width: 0; }
+.score-chart {
+  justify-self: start;
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  height: 92px;
+}
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 30px;
+}
+.bar-num {
+  font-size: 13px;
+  font-weight: bold;
+  color: #c47e4a;
+  line-height: 1;
+  height: 14px;
+}
+.bar-num.lead { color: #d97757; }
+.bar {
+  width: 100%;
+  flex: 1;
+  background: rgba(255,255,255,0.55);
+  border-radius: 5px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.7);
+}
+.bar-fill {
+  width: 100%;
+  border-radius: 4px;
+  height: 0;
+  transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.bar-fill.current { background: linear-gradient(180deg, #f5c8df, #e8a87c); }
+.bar-fill.best { background: linear-gradient(180deg, #fde8b3, #c89456); }
+.bar-tag {
+  font-size: 11px;
+  color: #9a6e44;
+  line-height: 1;
+}
+#mascot {
+  width: 110px; height: 110px;
+  flex-shrink: 0;
+  justify-self: end;
+  margin: -8px 0;
+  filter: drop-shadow(0 5px 10px rgba(220,170,140,0.5));
+  transition: transform 0.3s;
+}
+#mascot.mood-curious { transform: rotate(-8deg); }
+#mascot.mood-focus { transform: scale(0.95); }
+#mascot.mood-happy { animation: wiggle 0.6s ease-in-out infinite; }
+#mascot.mood-excited { animation: bounce-mascot 0.5s ease-in-out infinite; }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes bounce-mascot {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.08); }
+}
+h1 {
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: #c47e4a;
+  text-shadow: 0 2px 4px rgba(255,255,255,0.6);
+}
+.subtitle {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #b88454;
+  opacity: 0.7;
+  margin-top: 2px;
+  margin-bottom: 8px;
+}
+.diff-bar {
+  display: flex;
+  background: rgba(255,255,255,0.55);
+  border-radius: 10px;
+  padding: 3px;
+  margin-bottom: 8px;
+  gap: 2px;
+}
+.diff-btn {
+  flex: 1;
+  padding: 8px 4px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #9a6e44;
+  cursor: pointer;
+  transition: all 0.2s;
+  touch-action: manipulation;
+}
+.diff-btn.active {
+  background: #e8a87c;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(220,170,140,0.5);
+}
+header {
+  display: flex;
+  margin-bottom: 8px;
+  gap: 6px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.stat {
+  background: rgba(255,255,255,0.6);
+  padding: 6px 8px;
+  border-radius: 10px;
+  flex: 1;
+  min-width: 70px;
+  text-align: center;
+  font-size: 12px;
+  color: #9a6e44;
+}
+.stat span { font-weight: bold; font-size: 19px; display: block; margin-top: 1px; color: #c47e4a; }
+.preview {
+  background: rgba(255,255,255,0.6);
+  padding: 6px 14px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #9a6e44;
+  flex: 1;
+  justify-content: center;
+}
+.preview-label { font-size: 12px; }
+.preview-balls { display: flex; gap: 4px; }
+.preview-ball { width: 16px; height: 16px; border-radius: 50%; }
+#board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 0;
+  background: #d9b88a;
+  padding: 3px;
+  border-radius: 12px;
+  aspect-ratio: 1;
+  width: 100%;
+  position: relative;
+  border: 2px solid #c89a66;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4);
+}
+.cell {
+  background: #fff7e8;
+  border: 1px solid #c89a66;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s;
+  min-height: 28px;
+  touch-action: manipulation;
+}
+.cell:nth-child(odd) { background: #fff7e8; }
+.cell:nth-child(even) { background: #fdecd0; }
+.cell.path { background: #ffd9a8 !important; }
+.cell.noway { background: #ffb3b3 !important; }
+.ball {
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  box-shadow: inset -4px -4px 8px rgba(0,0,0,0.25), inset 3px 3px 6px rgba(255,255,255,0.5);
+  transition: transform 0.18s;
+}
+.ball.small { width: 40%; height: 40%; opacity: 0.7; }
+.ball.selected { animation: bounce 0.5s infinite; }
+.ball.clearing { animation: pop 0.35s forwards; }
+@keyframes bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-15%) scale(0.95); }
+}
+@keyframes pop {
+  0% { transform: scale(1); opacity: 1; }
+  60% { transform: scale(1.4); opacity: 0.8; }
+  100% { transform: scale(0); opacity: 0; }
+}
+.c0 { background: radial-gradient(circle at 35% 30%, #ff5a5a, #b00020); }
+.c1 { background: radial-gradient(circle at 35% 30%, #4dd862, #0c7a1f); }
+.c2 { background: radial-gradient(circle at 35% 30%, #4a9bff, #0a3d8f); }
+.c3 { background: radial-gradient(circle at 35% 30%, #ffd429, #b07000); }
+.c4 { background: radial-gradient(circle at 35% 30%, #b072ff, #5a1aa8); }
+.c5 { background: radial-gradient(circle at 35% 30%, #ff8c3a, #b34800); }
+.c6 { background: radial-gradient(circle at 35% 30%, #6a6a6a, #1a1a1a); }
+.celebrate {
+  position: absolute;
+  font-size: 36px;
+  pointer-events: none;
+  animation: celebrate-pop 0.9s ease-out forwards;
+  z-index: 10;
+}
+@keyframes celebrate-pop {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+  100% { transform: translate(-50%, -160%) scale(1); opacity: 0; }
+}
+#message {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 14px;
+  color: #9a6e44;
+  min-height: 18px;
+}
+footer {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+button.action {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #e8a87c;
+  color: #fff;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.1s;
+  touch-action: manipulation;
+  box-shadow: 0 2px 6px rgba(220,170,140,0.4);
+}
+button.action:active { transform: scale(0.97); }
+button.action.secondary { background: rgba(255,255,255,0.7); color: #c47e4a; box-shadow: none; }
+.signature {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: #b88454;
+  opacity: 0.75;
+  letter-spacing: 1px;
+}
+#overlay {
+  position: fixed; inset: 0;
+  background: rgba(90,56,37,0.55);
+  display: none;
+  align-items: center; justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(6px);
+}
+#overlay.show { display: flex; }
+#overlay > div {
+  background: linear-gradient(135deg, #fef6ea, #fbe6ee);
+  padding: 22px;
+  border-radius: 16px;
+  text-align: center;
+  max-width: 320px;
+  width: 90%;
+  border: 1px solid #fff;
+  box-shadow: 0 12px 30px rgba(180,130,90,0.3);
+  color: #6b4a32;
+}
+#overlay svg { width: 70px; height: 70px; margin-bottom: 8px; }
+#overlay h2 { margin-bottom: 10px; font-size: 22px; color: #c47e4a; }
+#overlay p { margin-bottom: 16px; line-height: 1.6; white-space: pre-line; color: #9a6e44; font-size: 15px; }
+@media (max-width: 380px) {
+  h1 { font-size: 17px; letter-spacing: 1px; }
+  .subtitle { font-size: 9px; letter-spacing: 1px; }
+  #mascot { width: 78px; height: 78px; margin: -4px 0; }
+  .score-chart { height: 70px; gap: 4px; }
+  .bar-col { width: 24px; }
+  .bar-num { font-size: 11px; height: 12px; }
+  .bar-tag { font-size: 10px; }
+  .preview-ball { width: 12px; height: 12px; }
+  .preview-label { font-size: 11px; }
+  .diff-btn { font-size: 13px; padding: 7px 2px; }
+  button.action { font-size: 14px; padding: 9px; }
+  #message { font-size: 13px; }
+  #app { padding: 10px 12px; }
+  .title-bar { gap: 6px; }
+}
+@media (max-height: 720px) {
+  #app { padding: 10px 14px; }
+  .subtitle { margin-bottom: 6px; }
+  header { margin-bottom: 6px; }
+  .diff-bar { margin-bottom: 6px; }
+  #message { margin-top: 6px; }
+  footer { margin-top: 6px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="title-bar">
+    <div class="score-chart" id="scoreChart">
+      <div class="bar-col">
+        <div class="bar-num" id="curNum">0</div>
+        <div class="bar"><div class="bar-fill current" id="curBar"></div></div>
+        <div class="bar-tag">本局</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar-num" id="bestNum">0</div>
+        <div class="bar"><div class="bar-fill best" id="bestBar"></div></div>
+        <div class="bar-tag">🏆 最高</div>
+      </div>
+    </div>
+    <div class="title-center">
+      <h1>茄茄子妈咪 · 萌虎连珠 🐯</h1>
+      <div class="subtitle">M A M A ' S &nbsp; G A M E</div>
+    </div>
+    <svg id="mascot" class="mood-idle" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="22" cy="22" rx="13" ry="14" fill="#ff8c42"/>
+      <ellipse cx="78" cy="22" rx="13" ry="14" fill="#ff8c42"/>
+      <ellipse cx="22" cy="22" rx="6" ry="7" fill="#ffd0a8"/>
+      <ellipse cx="78" cy="22" rx="6" ry="7" fill="#ffd0a8"/>
+      <circle cx="50" cy="55" r="38" fill="#ffa55c"/>
+      <ellipse cx="50" cy="60" rx="28" ry="26" fill="#fff5e6"/>
+      <path d="M 18 38 Q 22 42 26 38" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M 30 32 Q 34 36 38 32" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M 62 32 Q 66 36 70 32" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M 74 38 Q 78 42 82 38" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <text x="50" y="32" text-anchor="middle" font-size="14" font-weight="bold" fill="#3d2817" font-family="serif">王</text>
+      <g class="eyes-default">
+        <ellipse cx="38" cy="55" rx="3.5" ry="4.5" fill="#3d2817"/>
+        <ellipse cx="62" cy="55" rx="3.5" ry="4.5" fill="#3d2817"/>
+        <circle cx="39" cy="53" r="1.2" fill="#fff"/>
+        <circle cx="63" cy="53" r="1.2" fill="#fff"/>
+      </g>
+      <g class="eyes-curious">
+        <circle cx="38" cy="55" r="5.5" fill="#3d2817"/>
+        <circle cx="62" cy="55" r="5.5" fill="#3d2817"/>
+        <circle cx="39" cy="53" r="2" fill="#fff"/>
+        <circle cx="63" cy="53" r="2" fill="#fff"/>
+      </g>
+      <g class="eyes-focus">
+        <path d="M 33 55 L 43 55" stroke="#3d2817" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 57 55 L 67 55" stroke="#3d2817" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+      <g class="eyes-happy">
+        <path d="M 32 55 Q 38 50 44 55" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 56 55 Q 62 50 68 55" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="eyes-excited">
+        <path d="M 38 50 L 36 56 L 41 53 L 35 53 L 40 56 Z" fill="#ff3366"/>
+        <path d="M 62 50 L 60 56 L 65 53 L 59 53 L 64 56 Z" fill="#ff3366"/>
+      </g>
+      <g class="eyes-cry">
+        <path d="M 33 55 Q 38 60 43 55" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 57 55 Q 62 60 67 55" stroke="#3d2817" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="33" cy="64" rx="2" ry="3.5" fill="#74b9ff" opacity="0.8"/>
+        <ellipse cx="67" cy="64" rx="2" ry="3.5" fill="#74b9ff" opacity="0.8"/>
+      </g>
+      <ellipse cx="50" cy="64" rx="3" ry="2.2" fill="#3d2817"/>
+      <g class="mouth-default">
+        <path d="M 47 68 Q 50 71 53 68" stroke="#3d2817" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="mouth-happy">
+        <path d="M 42 68 Q 50 78 58 68" stroke="#3d2817" stroke-width="2.2" fill="#ff8c8c" stroke-linejoin="round"/>
+      </g>
+      <g class="mouth-excited">
+        <ellipse cx="50" cy="73" rx="7" ry="6" fill="#3d2817"/>
+        <ellipse cx="50" cy="76" rx="4" ry="2" fill="#ff6b9d"/>
+      </g>
+      <g class="mouth-focus">
+        <path d="M 45 70 L 55 70" stroke="#3d2817" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g class="mouth-cry">
+        <path d="M 44 73 Q 50 67 56 73" stroke="#3d2817" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="32" cy="68" rx="4" ry="2.5" fill="#ffb3b3" opacity="0.7"/>
+      <ellipse cx="68" cy="68" rx="4" ry="2.5" fill="#ffb3b3" opacity="0.7"/>
+    </svg>
+  </div>
+  <div class="diff-bar">
+    <button class="diff-btn" data-diff="easy">🐾 轻松</button>
+    <button class="diff-btn active" data-diff="normal">🐯 经典</button>
+    <button class="diff-btn" data-diff="hard">🔥 挑战</button>
+  </div>
+  <header>
+    <div class="preview">
+      <span class="preview-label">🐾 下一批</span>
+      <div class="preview-balls" id="preview"></div>
+    </div>
+  </header>
+  <div id="board"></div>
+  <div id="message">点一颗珠子，再点空格让它过去呀～</div>
+  <footer>
+    <button class="action secondary" id="restart">🔄 重新开始</button>
+  </footer>
+</div>
+<div id="overlay"><div>
+  <svg id="overlay-mascot" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:none"></svg>
+  <h2 id="overlay-title">提示</h2>
+  <p id="overlay-text"></p>
+  <button class="action" id="overlay-btn">关闭</button>
+</div></div>
+<style>
+  /* mood: 仅显示对应组 */
+  #mascot g { display: none; }
+  #mascot.mood-idle .eyes-default,
+  #mascot.mood-idle .mouth-default { display: inline; }
+  #mascot.mood-curious .eyes-curious,
+  #mascot.mood-curious .mouth-default { display: inline; }
+  #mascot.mood-focus .eyes-focus,
+  #mascot.mood-focus .mouth-focus { display: inline; }
+  #mascot.mood-happy .eyes-happy,
+  #mascot.mood-happy .mouth-happy { display: inline; }
+  #mascot.mood-excited .eyes-excited,
+  #mascot.mood-excited .mouth-excited { display: inline; }
+  #mascot.mood-cry .eyes-cry,
+  #mascot.mood-cry .mouth-cry { display: inline; }
+</style>
+<script>
+const SIZE = 9;
+const MIN_LINE = 5;
+const DIFFICULTY = {
+  easy:   { colors: 5, spawn: 3, label: '轻松' },
+  normal: { colors: 7, spawn: 3, label: '经典' },
+  hard:   { colors: 7, spawn: 4, label: '挑战' },
+};
+let currentDiff = 'normal';
+let COLORS = DIFFICULTY[currentDiff].colors;
+let SPAWN_PER_TURN = DIFFICULTY[currentDiff].spawn;
+
+let grid = [];
+let nextBalls = [];
+let score = 0;
+let selected = null;
+let busy = false;
+let pathHighlight = [];
+
+const $board = document.getElementById('board');
+const $preview = document.getElementById('preview');
+const $msg = document.getElementById('message');
+const $overlay = document.getElementById('overlay');
+const $overlayTitle = document.getElementById('overlay-title');
+const $overlayText = document.getElementById('overlay-text');
+const $overlayBtn = document.getElementById('overlay-btn');
+const $mascot = document.getElementById('mascot');
+const $curNum = document.getElementById('curNum');
+const $bestNum = document.getElementById('bestNum');
+const $curBar = document.getElementById('curBar');
+const $bestBar = document.getElementById('bestBar');
+
+let moodTimer = null;
+function setMood(name, holdMs) {
+  $mascot.className.baseVal = 'mood-' + name;
+  if (moodTimer) { clearTimeout(moodTimer); moodTimer = null; }
+  if (holdMs) {
+    moodTimer = setTimeout(() => {
+      $mascot.className.baseVal = 'mood-idle';
+      moodTimer = null;
+    }, holdMs);
+  }
+}
+
+function bestKey() { return 'lines5_best_' + currentDiff; }
+function getBest() { return parseInt(localStorage.getItem(bestKey()) || '0', 10); }
+
+function rand(n) { return Math.floor(Math.random() * n); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function emptyCells() {
+  const list = [];
+  for (let r = 0; r < SIZE; r++)
+    for (let c = 0; c < SIZE; c++)
+      if (grid[r][c] === -1) list.push([r, c]);
+  return list;
+}
+
+function spawnBalls(colors) {
+  const placed = [];
+  for (const color of colors) {
+    const empties = emptyCells();
+    if (empties.length === 0) break;
+    const [r, c] = empties[rand(empties.length)];
+    grid[r][c] = color;
+    placed.push([r, c]);
+  }
+  return placed;
+}
+
+function pickNext() {
+  const arr = [];
+  for (let i = 0; i < SPAWN_PER_TURN; i++) arr.push(rand(COLORS));
+  return arr;
+}
+
+function bfsPath(from, to) {
+  if (from[0] === to[0] && from[1] === to[1]) return [from];
+  const prev = Array.from({length: SIZE}, () => Array(SIZE).fill(null));
+  const seen = Array.from({length: SIZE}, () => Array(SIZE).fill(false));
+  const q = [from];
+  seen[from[0]][from[1]] = true;
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  while (q.length) {
+    const [r, c] = q.shift();
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) continue;
+      if (seen[nr][nc]) continue;
+      if (grid[nr][nc] !== -1 && !(nr === to[0] && nc === to[1])) continue;
+      seen[nr][nc] = true;
+      prev[nr][nc] = [r, c];
+      if (nr === to[0] && nc === to[1]) {
+        const path = [[nr, nc]];
+        let cur = [r, c];
+        while (cur) { path.push(cur); cur = prev[cur[0]][cur[1]]; }
+        return path.reverse();
+      }
+      q.push([nr, nc]);
+    }
+  }
+  return null;
+}
+
+function findLines(seeds) {
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  const toClear = new Set();
+  const checkSet = seeds && seeds.length
+    ? seeds
+    : (() => {
+        const all = [];
+        for (let r = 0; r < SIZE; r++)
+          for (let c = 0; c < SIZE; c++)
+            if (grid[r][c] !== -1) all.push([r, c]);
+        return all;
+      })();
+  for (const [r, c] of checkSet) {
+    const color = grid[r][c];
+    if (color === -1) continue;
+    for (const [dr, dc] of dirs) {
+      const line = [[r, c]];
+      let nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc] === color) {
+        line.push([nr, nc]); nr += dr; nc += dc;
+      }
+      nr = r - dr; nc = c - dc;
+      while (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc] === color) {
+        line.unshift([nr, nc]); nr -= dr; nc -= dc;
+      }
+      if (line.length >= MIN_LINE) {
+        for (const [lr, lc] of line) toClear.add(lr + ',' + lc);
+      }
+    }
+  }
+  return [...toClear].map(s => s.split(',').map(Number));
+}
+
+function scoreFor(n) {
+  if (n < MIN_LINE) return 0;
+  return 10 + (n - MIN_LINE) * 8;
+}
+
+function updateScoreChart() {
+  const best = getBest();
+  const max = Math.max(score, best, 1);
+  const curPct = Math.round((score / max) * 100);
+  const bestPct = best > 0 ? Math.round((best / max) * 100) : 0;
+  $curNum.textContent = score;
+  $bestNum.textContent = best;
+  $curBar.style.height = curPct + '%';
+  $bestBar.style.height = bestPct + '%';
+  $curNum.classList.toggle('lead', score > 0 && score >= best);
+}
+
+function render() {
+  $board.innerHTML = '';
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if (pathHighlight.some(([pr, pc]) => pr === r && pc === c)) cell.classList.add('path');
+      const v = grid[r][c];
+      if (v !== -1) {
+        const ball = document.createElement('div');
+        ball.className = 'ball c' + v;
+        if (selected && selected[0] === r && selected[1] === c) ball.classList.add('selected');
+        cell.appendChild(ball);
+      }
+      cell.addEventListener('click', () => onCellClick(r, c));
+      $board.appendChild(cell);
+    }
+  }
+  updateScoreChart();
+  $preview.innerHTML = '<span class="preview-label">🐾 下一批</span>';
+  const ballsBox = document.createElement('div');
+  ballsBox.className = 'preview-balls';
+  for (const v of nextBalls) {
+    const b = document.createElement('div');
+    b.className = 'preview-ball c' + v;
+    ballsBox.appendChild(b);
+  }
+  $preview.appendChild(ballsBox);
+}
+
+async function flashNoWay(r, c) {
+  const idx = r * SIZE + c;
+  const cell = $board.children[idx];
+  cell.classList.add('noway');
+  await sleep(250);
+  cell.classList.remove('noway');
+}
+
+async function animatePath(path) {
+  pathHighlight = path;
+  render();
+  await sleep(60 * path.length);
+  pathHighlight = [];
+}
+
+function celebrate(emoji) {
+  const pop = document.createElement('div');
+  pop.className = 'celebrate';
+  pop.textContent = emoji;
+  pop.style.left = '50%';
+  pop.style.top = '50%';
+  $board.appendChild(pop);
+  setTimeout(() => pop.remove(), 900);
+}
+
+async function clearBalls(cells) {
+  render();
+  for (const [r, c] of cells) {
+    const cell = $board.children[r * SIZE + c];
+    if (cell.firstChild) cell.firstChild.classList.add('clearing');
+  }
+  await sleep(380);
+  for (const [r, c] of cells) grid[r][c] = -1;
+}
+
+async function onCellClick(r, c) {
+  if (busy) return;
+  const v = grid[r][c];
+  if (v !== -1) {
+    selected = [r, c];
+    setMood('curious');
+    $msg.textContent = '';
+    render();
+    return;
+  }
+  if (!selected) return;
+  const path = bfsPath(selected, [r, c]);
+  if (!path) {
+    $msg.textContent = '这条路被挡住啦 🐾';
+    setMood('focus', 800);
+    await flashNoWay(r, c);
+    return;
+  }
+  busy = true;
+  setMood('focus');
+  await animatePath(path);
+  grid[r][c] = grid[selected[0]][selected[1]];
+  grid[selected[0]][selected[1]] = -1;
+  const moveTarget = [r, c];
+  selected = null;
+  render();
+
+  let cleared = findLines([moveTarget]);
+  if (cleared.length > 0) {
+    const gain = scoreFor(cleared.length);
+    score += gain;
+    if (cleared.length >= 6) { setMood('excited', 1200); celebrate('🎉'); }
+    else { setMood('happy', 900); celebrate('✨'); }
+    await clearBalls(cleared);
+    render();
+    busy = false;
+    saveBest();
+    setMood('idle');
+    return;
+  }
+
+  const placed = spawnBalls(nextBalls);
+  nextBalls = pickNext();
+  render();
+  await sleep(150);
+
+  cleared = findLines(placed);
+  if (cleared.length > 0) {
+    const gain = scoreFor(cleared.length);
+    score += gain;
+    if (cleared.length >= 6) { setMood('excited', 1200); celebrate('🎉'); }
+    else { setMood('happy', 900); celebrate('✨'); }
+    await clearBalls(cleared);
+    render();
+  } else {
+    setMood('idle');
+  }
+
+  saveBest();
+  busy = false;
+
+  if (emptyCells().length === 0) {
+    setMood('cry');
+    const isNewBest = score > 0 && score === getBest();
+    showOverlay(
+      isNewBest ? '🏆 茄茄子妈咪 又破纪录啦！' : '这一局结束啦',
+      `茄茄子妈咪 这局得了 ${score} 分\n（${DIFFICULTY[currentDiff].label}模式 · 最高 ${getBest()}）\n要再来一局吗？`,
+      '🐯 再来一局',
+      () => { $overlay.classList.remove('show'); newGame(); }
+    );
+  }
+}
+
+function saveBest() {
+  const cur = getBest();
+  if (score > cur) localStorage.setItem(bestKey(), String(score));
+}
+
+function showOverlay(title, text, btn, onClick) {
+  $overlayTitle.textContent = title;
+  $overlayText.textContent = text;
+  $overlayBtn.textContent = btn;
+  $overlayBtn.onclick = onClick;
+  $overlay.classList.add('show');
+}
+
+function newGame() {
+  grid = Array.from({length: SIZE}, () => Array(SIZE).fill(-1));
+  score = 0;
+  selected = null;
+  pathHighlight = [];
+  spawnBalls(pickNext().concat(pickNext()));
+  nextBalls = pickNext();
+  $msg.textContent = '点一颗珠子，再点空格让它过去呀～';
+  setMood('idle');
+  render();
+}
+
+function applyDifficulty(name, fromUser) {
+  const cfg = DIFFICULTY[name];
+  if (!cfg) return;
+  const change = () => {
+    currentDiff = name;
+    COLORS = cfg.colors;
+    SPAWN_PER_TURN = cfg.spawn;
+    document.querySelectorAll('.diff-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.diff === name);
+    });
+    newGame();
+  };
+  const hasProgress = score > 0 || grid.some(row => row.some(v => v !== -1));
+  if (fromUser && hasProgress && currentDiff !== name) {
+    showOverlay(
+      '切换难度？',
+      `当前局会丢失，确定切换到「${cfg.label}」吗？`,
+      '确定',
+      () => { $overlay.classList.remove('show'); change(); }
+    );
+  } else {
+    change();
+  }
+}
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyDifficulty(btn.dataset.diff, true));
+});
+
+document.getElementById('restart').onclick = () => {
+  if (busy) return;
+  showOverlay('重新开始', '当前进度会丢失，确定吗？', '确定', () => {
+    $overlay.classList.remove('show');
+    newGame();
+  });
+};
+
+applyDifficulty('normal', false);
+</script>
+</body>
+</html>
